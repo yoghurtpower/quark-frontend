@@ -1,20 +1,69 @@
-# Introduction 
-TODO: Give a short introduction of your project. Let this section explain the objectives or the motivation behind this project. 
+# MeshQuark Frontend
 
-# Getting Started
-TODO: Guide users through getting your code up and running on their own system. In this section you can talk about:
-1.	Installation process
-2.	Software dependencies
-3.	Latest releases
-4.	API references
+An interactive mock network operations console based on the [domain documentation](docs/README.md).
 
-# Build and Test
-TODO: Describe and show how to build your code and run the tests. 
+Built with Angular 21 standalone components and signals, Tailwind CSS 4, Angular CDK accessibility utilities, and Lucide icons.
 
-# Contribute
-TODO: Explain how other users and developers can contribute to make your code better. 
+## Run Locally
 
-If you want to learn more about creating good readme files then refer the following [guidelines](https://docs.microsoft.com/en-us/azure/devops/repos/git/create-a-readme?view=azure-devops). You can also seek inspiration from the below readme files:
-- [ASP.NET Core](https://github.com/aspnet/Home)
-- [Visual Studio Code](https://github.com/Microsoft/vscode)
-- [Chakra Core](https://github.com/Microsoft/ChakraCore)
+Use Node.js 22 LTS (22.12 or newer) with npm.
+
+```sh
+npm ci
+npm start
+```
+
+Open http://127.0.0.1:4200. To use a different port:
+
+```sh
+npm start -- --port 4201
+```
+
+If Node.js was just installed on Windows, restart the terminal so `node` and `npm` are available on PATH.
+
+## Mock Workflows
+
+- Fabric overview centered on an interactive environment map, with address utilization and recent activity below.
+- Pan, zoom, drag objects, fit the full map, and select nodes or connection edges for contextual actions: view details, highlight relationships, open the resource list, or review network drift.
+- The map includes all objects represented in the selected Fabric's mock inventory, including planned/new networks, connectivity, address pools, accounts, private DNS, and firewall requests. Subnets and DNS records remain aggregate counts, not individual fixture objects.
+- Sidebar views for networks, connectivity, address pools, firewall requests, private DNS, accounts, and activity.
+- Top navigation with notifications and a mock user-profile menu.
+- Uploaded MeshQuark branding, blue-green tinted surfaces, and a light/dark toggle. The initial theme follows the system; an explicit choice is saved locally.
+- Distinct Lucide icons for diagram object types, with a matching legend and theme-aware graph colors.
+- Production and development Fabric selection with separate network inventories.
+- Network search, status/provider filters, detail drawers, and JSON export.
+- Network planning with IPv4 CIDR alignment, pool containment, duplicate-name, and overlap checks. New networks start as `planned` with egress `none`.
+- Approval and rejection of single-policy firewall requests. Approval does not apply firewall rules.
+- Responsive mobile navigation, scrollable resource tables, touch-enabled graph navigation, a keyboard-accessible object browser, focus-trapped dialogs/popups, and Escape-to-close behavior.
+
+## Build and Test
+
+```sh
+npm run build
+npx playwright install chromium
+npm test
+```
+
+The build checks TypeScript and Angular templates strictly. Playwright covers workflows on both desktop and mobile Chromium, including canvas pixel checks, direct node selection, and theme persistence. It starts the dev server automatically if port 4200 is free and reuses an existing local preview otherwise. Production files are written to `dist/meshquark/browser`.
+
+For a quick branding/theme smoke check during prototyping: `npm test -- --grep "brand themes"`.
+
+## Project Layout
+
+```text
+src/app/app.component.ts       Console state and mock interactions
+src/app/app.component.html     Shell, resource views, topology, and dialogs
+src/app/mock-data.ts           Typed fixture data and IPv4 CIDR parsing
+src/app/icon.component.ts      Lucide icon integration
+src/app/theme.service.ts       System preference and persisted theme choice
+src/app/environment-diagram.component.ts  Cytoscape map and object action popups
+src/styles.css                Tailwind import and shared responsive styles
+e2e/                          Desktop and mobile Playwright workflows
+docs/                         Product and domain documentation
+```
+
+## Boundaries
+
+This is a local, in-memory prototype. Refreshing the page resets all changes. The profile is a fictional session, not authentication. There is no backend integration, real provider discovery, cloud deployment, secret handling, or firewall-rule application. CIDR checks are mock client-side checks, not a replacement for quark-core validation. Non-network inventories and graph relationships come from seeded fixtures; relationships absent from those fixtures are not inferred. Typography uses Google Fonts with local fallbacks.
+
+See [frontend validation](docs/frontend-validation.md) for verification scope and known gaps.

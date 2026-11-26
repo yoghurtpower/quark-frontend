@@ -1,0 +1,983 @@
+<div class="app-shell">
+  @if (mobileNav()) {
+    <button
+      class="sidebar-backdrop"
+      aria-label="Close navigation"
+      (click)="mobileNav.set(false)"
+    ></button>
+  }
+  <aside
+    class="sidebar"
+    [class.is-open]="mobileNav()"
+    aria-label="Main navigation"
+  >
+    <a
+      class="brand"
+      href="#"
+      (click)="$event.preventDefault(); navigate('Overview')"
+      aria-label="MeshQuark overview"
+      ><img
+        class="brand-logo"
+        [src]="
+          theme.isDark()
+            ? 'assets/meshquark-logo-dark.png'
+            : 'assets/meshquark-logo.png'
+        "
+        alt="MeshQuark"
+        width="180"
+        height="136"
+    /></a>
+    <div class="workspace-switch">
+      <span class="workspace-icon">M</span>
+      <div>
+        <strong>MeshQuark workspace</strong
+        ><small>Enterprise organization</small>
+      </div>
+      <lucide-icon [img]="icons.ChevronDown" [size]="15" />
+    </div>
+    <nav>
+      @for (group of navGroups; track group.label) {
+        <div class="nav-label">{{ group.label }}</div>
+        @for (item of group.items; track item.name) {
+          <button
+            class="nav-item"
+            [class.active]="view() === item.name"
+            [attr.aria-current]="view() === item.name ? 'page' : null"
+            (click)="navigate(item.name)"
+          >
+            <lucide-icon [img]="item.icon" [size]="18" /><span>{{
+              item.name
+            }}</span>
+            @if (item.name === "Firewall requests" && pendingRequests()) {
+              <span class="nav-count">{{ pendingRequests() }}</span>
+            }
+          </button>
+        }
+      }
+    </nav>
+    <div class="sidebar-bottom">
+      <span class="environment-dot"></span><span>Mock environment</span
+      ><span class="version">v0.1</span>
+    </div>
+  </aside>
+
+  <div class="main-shell">
+    <header class="topbar">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          class="icon-button mobile-menu"
+          aria-label="Open navigation"
+          (click)="mobileNav.set(true)"
+        >
+          <lucide-icon [img]="icons.Menu" [size]="21" /></button
+        ><span class="topbar-context">Workspace</span
+        ><span class="topbar-slash">/</span
+        ><span class="topbar-page">{{ view() }}</span>
+      </div>
+      <div class="topbar-actions">
+        <button
+          class="icon-button theme-toggle"
+          [attr.aria-label]="
+            theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'
+          "
+          [attr.title]="
+            theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'
+          "
+          [attr.aria-pressed]="theme.isDark()"
+          (click)="theme.toggle()"
+        >
+          <lucide-icon
+            [img]="theme.isDark() ? icons.Sun : icons.Moon"
+            [size]="19"
+          />
+        </button>
+        <span class="mock-label"><span></span>Demo data</span>
+        <div class="topbar-divider"></div>
+        <div class="popover-anchor">
+          <button
+            class="icon-button notification-button"
+            aria-label="Notifications"
+            [attr.aria-expanded]="notificationsOpen()"
+            (click)="
+              notificationsOpen.set(!notificationsOpen());
+              profileOpen.set(false)
+            "
+          >
+            <lucide-icon [img]="icons.Bell" [size]="19" />
+            @if (driftCount() || pendingRequests()) {
+              <i></i>
+            }
+          </button>
+          @if (notificationsOpen()) {
+            <div class="popover notification-popover">
+              <div class="popover-title">
+                Notifications
+                <span>{{ driftCount() + pendingRequests() }}</span>
+              </div>
+              @if (driftCount()) {
+                <button
+                  (click)="
+                    navigate('Networks');
+                    statusFilter.set('drifted');
+                    notificationsOpen.set(false)
+                  "
+                >
+                  <span class="notification-icon warning"
+                    ><lucide-icon [img]="icons.GitBranch" [size]="17" /></span
+                  ><span
+                    ><strong>Network drift detected</strong
+                    ><small
+                      >{{ driftCount() }} network needs review</small
+                    ></span
+                  ><lucide-icon [img]="icons.ChevronRight" [size]="16" />
+                </button>
+              }
+              @if (pendingRequests()) {
+                <button
+                  (click)="
+                    navigate('Firewall requests'); notificationsOpen.set(false)
+                  "
+                >
+                  <span class="notification-icon"
+                    ><lucide-icon [img]="icons.ShieldCheck" [size]="17" /></span
+                  ><span
+                    ><strong>Approvals waiting</strong
+                    ><small
+                      >{{ pendingRequests() }} firewall requests need
+                      review</small
+                    ></span
+                  ><lucide-icon [img]="icons.ChevronRight" [size]="16" />
+                </button>
+              }
+              @if (!driftCount() && !pendingRequests()) {
+                <p class="p-5 text-sm text-gray-500">You're all caught up.</p>
+              }
+            </div>
+          }
+        </div>
+        <div class="popover-anchor">
+          <button
+            class="profile-button"
+            aria-label="Alex Morgan profile"
+            [attr.aria-expanded]="profileOpen()"
+            (click)="
+              profileOpen.set(!profileOpen()); notificationsOpen.set(false)
+            "
+          >
+            <span class="avatar">AM</span
+            ><span class="profile-copy"
+              ><strong>Alex Morgan</strong
+              ><small>Network administrator</small></span
+            ><lucide-icon [img]="icons.ChevronDown" [size]="15" />
+          </button>
+          @if (profileOpen()) {
+            <div class="popover profile-popover">
+              <div class="profile-info">
+                <strong>Alex Morgan</strong
+                ><small>alex.morgan&#64;meshquark.net</small
+                ><span class="status active">Network administrator</span>
+              </div>
+              <div class="profile-note">
+                <lucide-icon [img]="icons.ShieldCheck" [size]="16" /><span
+                  >Policy owner: central-europe<br />Policy owner:
+                  central-americas</span
+                >
+              </div>
+              <span class="profile-footer">Local demo session</span>
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="fabric-context">
+        <lucide-icon [img]="icons.Boxes" [size]="15" /><span>Fabric</span
+        ><lucide-icon [img]="icons.ChevronRight" [size]="13" /><label
+          class="fabric-select"
+          ><span class="sr-only">Select Fabric</span
+          ><select [ngModel]="fabric()" (ngModelChange)="switchFabric($event)">
+            <option value="production">production</option>
+            <option value="development">development</option></select
+          ><lucide-icon [img]="icons.ChevronDown" [size]="13" /></label
+        ><span class="fabric-environment">{{
+          fabric() === "production" ? "PROD" : "DEV"
+        }}</span>
+      </div>
+      <div class="page-heading">
+        <div>
+          <div class="heading-line">
+            <h1>{{ view() === "Overview" ? "Fabric overview" : view() }}</h1>
+            @if (view() === "Overview") {
+              <span class="health-badge"
+                ><span></span
+                >{{
+                  driftCount()
+                    ? "1 item needs attention"
+                    : "All systems healthy"
+                }}</span
+              >
+            }
+          </div>
+          <p>{{ description() }}</p>
+        </div>
+        <div class="heading-actions">
+          @if (view() === "Overview" || view() === "Networks") {
+            <button
+              class="button secondary export-button"
+              (click)="exportInventory()"
+            >
+              <lucide-icon
+                [img]="icons.ArrowDownToLine"
+                [size]="16"
+              />Export</button
+            ><button class="button primary" (click)="openCreate()">
+              <lucide-icon [img]="icons.Plus" [size]="17" />Create network
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (view() === "Overview") {
+        <app-environment-diagram
+          [fabric]="fabric()"
+          [networks]="fabricNetworks()"
+          [inventory]="fabricInventory()"
+          (networkDetails)="selectedNetwork.set($event)"
+          (resourceDetails)="selectedResource.set($event)"
+          (navigateTo)="navigate($event)"
+        />
+      }
+
+      @if (view() === "Overview" || view() === "Networks") {
+        <section class="network-section">
+          <div class="section-heading">
+            <div>
+              <h2>
+                Networks
+                <span class="count-badge">{{ fabricNetworks().length }}</span>
+              </h2>
+              @if (view() === "Networks") {
+                <p>All networks in {{ fabric() }}</p>
+              }
+            </div>
+            @if (view() === "Overview") {
+              <button class="text-button" (click)="navigate('Networks')">
+                View all networks<lucide-icon
+                  [img]="icons.ArrowRight"
+                  [size]="15"
+                />
+              </button>
+            }
+          </div>
+          <div class="table-toolbar">
+            <label class="search-field"
+              ><lucide-icon [img]="icons.Search" [size]="16" /><input
+                aria-label="Search networks"
+                placeholder="Search networks..."
+                [ngModel]="search()"
+                (ngModelChange)="search.set($event)"
+              />
+              @if (search()) {
+                <button aria-label="Clear search" (click)="search.set('')">
+                  <lucide-icon [img]="icons.X" [size]="14" />
+                </button>
+              }
+            </label>
+            <div class="flex gap-2">
+              <label class="filter-select"
+                ><span class="sr-only">Network status</span
+                ><select
+                  [ngModel]="statusFilter()"
+                  (ngModelChange)="statusFilter.set($event)"
+                >
+                  <option value="all">All statuses</option>
+                  <option value="active">Active</option>
+                  <option value="planned">Planned</option>
+                  <option value="drifted">Drifted</option></select
+                ><lucide-icon [img]="icons.ChevronDown" [size]="13" /></label
+              ><button
+                class="button secondary filter-button"
+                [class.filter-active]="
+                  filtersOpen() || providerFilter() !== 'all'
+                "
+                (click)="filtersOpen.set(!filtersOpen())"
+                [attr.aria-expanded]="filtersOpen()"
+              >
+                <lucide-icon [img]="icons.SlidersHorizontal" [size]="15" /><span
+                  >Filters</span
+                >
+                @if (providerFilter() !== "all") {
+                  <span class="filter-dot"></span>
+                }
+              </button>
+            </div>
+          </div>
+          @if (filtersOpen()) {
+            <div class="filter-row">
+              <span>Provider</span>
+              @for (provider of ["all", "azure", "aws"]; track provider) {
+                <button
+                  [class.selected]="providerFilter() === provider"
+                  (click)="providerFilter.set(provider)"
+                >
+                  {{
+                    provider === "all"
+                      ? "All providers"
+                      : provider === "azure"
+                        ? "Azure"
+                        : "AWS"
+                  }}
+                </button>
+              }
+              <button
+                class="clear-filters"
+                (click)="
+                  providerFilter.set('all');
+                  statusFilter.set('all');
+                  search.set('')
+                "
+              >
+                Reset filters
+              </button>
+            </div>
+          }
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Network name</th>
+                  <th>Address space</th>
+                  <th>Account / Region</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th><span class="sr-only">Details</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (network of filteredNetworks(); track network.id) {
+                  <tr>
+                    <td>
+                      <button
+                        class="resource-name"
+                        (click)="selectedNetwork.set(network)"
+                      >
+                        <span class="table-resource-icon"
+                          ><lucide-icon
+                            [img]="icons.NetworkIcon"
+                            [size]="17" /></span
+                        ><span
+                          >{{ network.name
+                          }}<small>{{ network.subnets }} subnets</small></span
+                        >
+                      </button>
+                    </td>
+                    <td class="mono">{{ network.cidrs[0] }}</td>
+                    <td>
+                      <div class="account-cell">
+                        <span
+                          class="provider-icon"
+                          [class.azure]="network.provider === 'azure'"
+                          [class.aws]="network.provider === 'aws'"
+                          >{{
+                            network.provider === "azure" ? "A" : "a"
+                          }}</span><span
+                          >{{ network.account
+                          }}<small>{{ network.region }}</small></span
+                        >
+                      </div>
+                    </td>
+                    <td>
+                      <span class="role-badge">{{ network.role }}</span>
+                    </td>
+                    <td>
+                      <span class="status" [class]="'status ' + network.status"
+                        ><i></i>{{ label(network.status) }}</span
+                      >
+                    </td>
+                    <td>
+                      <button
+                        class="icon-button"
+                        [attr.aria-label]="'View ' + network.name"
+                        (click)="selectedNetwork.set(network)"
+                      >
+                        <lucide-icon [img]="icons.ChevronRight" [size]="17" />
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6">
+                      <div class="empty-state">
+                        <lucide-icon [img]="icons.Search" [size]="24" /><strong
+                          >No networks found</strong
+                        ><span
+                          >Try a different search or reset your filters.</span
+                        ><button
+                          class="text-button"
+                          (click)="
+                            search.set('');
+                            statusFilter.set('all');
+                            providerFilter.set('all')
+                          "
+                        >
+                          Reset filters
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span
+              >{{ filteredNetworks().length }} of
+              {{ fabricNetworks().length }} networks</span
+            ><span>Fabric: {{ fabric() }}</span>
+          </div>
+        </section>
+      }
+
+      @if (view() === "Overview") {
+        <section class="bottom-grid">
+          <div class="activity-section">
+            <div class="section-heading">
+              <h2>Recent activity</h2>
+              <button class="text-button" (click)="navigate('Activity')">
+                View activity<lucide-icon
+                  [img]="icons.ArrowRight"
+                  [size]="15"
+                />
+              </button>
+            </div>
+            <div class="activity-list">
+              @for (event of visibleEvents().slice(0, 3); track $index) {
+                <div class="activity-item">
+                  <span
+                    class="activity-icon"
+                    [class.warning]="event.type === 'warning'"
+                    ><lucide-icon
+                      [img]="
+                        event.type === 'warning'
+                          ? icons.GitBranch
+                          : event.type === 'request'
+                            ? icons.ShieldCheck
+                            : icons.Check
+                      "
+                      [size]="16"
+                  /></span>
+                  <div>
+                    <strong>{{ event.name }}</strong>
+                    <p>{{ event.detail }}</p>
+                  </div>
+                  <time>{{ event.time }}</time>
+                </div>
+              } @empty {
+                <p class="empty-inline">No recent changes in this Fabric.</p>
+              }
+            </div>
+          </div>
+          <div class="address-section">
+            <div class="section-heading">
+              <h2>Address space</h2>
+              <button
+                class="icon-button"
+                aria-label="View address pools"
+                (click)="navigate('Address pools')"
+              >
+                <lucide-icon [img]="icons.ArrowUpRight" [size]="17" />
+              </button>
+            </div>
+            <div class="address-summary">
+              <strong
+                >{{ allocatedBlocks()
+                }}<span>
+                  / {{ fabric() === "production" ? "12" : "4" }}</span
+                ></strong
+              ><span>/16 blocks allocated</span>
+            </div>
+            <div
+              class="allocation-bar"
+              role="progressbar"
+              aria-label="Address space allocated"
+              [attr.aria-valuenow]="allocatedBlocks()"
+              aria-valuemin="0"
+              [attr.aria-valuemax]="fabric() === 'production' ? 12 : 4"
+            >
+              <span
+                class="allocation-fill"
+                [style.width.%]="allocationPercent()"
+              ></span>
+            </div>
+            <div class="allocation-legend">
+              <span><i class="tiny-dot green"></i>Allocated</span
+              ><span><i class="tiny-dot neutral"></i>Available</span
+              ><span class="no-conflicts"
+                ><lucide-icon [img]="icons.CircleCheck" [size]="13" />No
+                overlaps</span
+              >
+            </div>
+          </div>
+        </section>
+      }
+
+      @if (
+        view() !== "Overview" && view() !== "Networks" && view() !== "Activity"
+      ) {
+        <section class="resource-section">
+          <div class="table-toolbar">
+            <label class="search-field"
+              ><lucide-icon [img]="icons.Search" [size]="16" /><input
+                [attr.aria-label]="'Search ' + view()"
+                [placeholder]="'Search ' + view().toLowerCase() + '...'"
+                [ngModel]="search()"
+                (ngModelChange)="search.set($event)" /></label
+            ><span class="text-xs text-gray-500"
+              >{{ resources().length }} resources</span
+            >
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Type</th>
+                  <th>
+                    {{
+                      view() === "Firewall requests"
+                        ? "Requester / Policy"
+                        : "Configuration"
+                    }}
+                  </th>
+                  <th>
+                    {{
+                      view() === "Firewall requests"
+                        ? "Changes"
+                        : "Location / Scope"
+                    }}
+                  </th>
+                  <th>Status</th>
+                  <th><span class="sr-only">Details</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (resource of resources(); track resource.name) {
+                  <tr>
+                    <td>
+                      <button
+                        class="resource-name"
+                        (click)="selectedResource.set(resource)"
+                      >
+                        <span class="table-resource-icon"
+                          ><lucide-icon
+                            [img]="
+                              view() === 'Private DNS'
+                                ? icons.Globe2
+                                : view() === 'Firewall requests'
+                                  ? icons.ShieldCheck
+                                  : view() === 'Address pools'
+                                    ? icons.Layers
+                                    : icons.Boxes
+                            "
+                            [size]="17" /></span
+                        >{{ resource.name }}
+                      </button>
+                    </td>
+                    <td>
+                      <span class="role-badge">{{ resource.kind }}</span>
+                    </td>
+                    <td>{{ resource.detail }}</td>
+                    <td>{{ resource.location }}</td>
+                    <td>
+                      <span [class]="'status ' + resource.status"
+                        ><i></i>{{ label(resource.status) }}</span
+                      >
+                    </td>
+                    <td>
+                      <button
+                        class="icon-button"
+                        [attr.aria-label]="'View ' + resource.name"
+                        (click)="selectedResource.set(resource)"
+                      >
+                        <lucide-icon [img]="icons.ChevronRight" [size]="17" />
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6">
+                      <div class="empty-state">
+                        <lucide-icon [img]="icons.Boxes" [size]="25" /><strong
+                          >No resources found</strong
+                        ><span>{{
+                          search()
+                            ? "Try another search."
+                            : "Nothing configured in this Fabric yet."
+                        }}</span>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      @if (view() === "Activity") {
+        <section class="full-activity">
+          <div class="section-heading">
+            <h2>Change history</h2>
+            <span class="subtle-label">{{ fabric() }}</span>
+          </div>
+          @for (event of visibleEvents(); track $index) {
+            <div class="activity-item">
+              <span
+                class="activity-icon"
+                [class.warning]="event.type === 'warning'"
+                ><lucide-icon
+                  [img]="
+                    event.type === 'warning'
+                      ? icons.GitBranch
+                      : event.type === 'request'
+                        ? icons.ShieldCheck
+                        : icons.CheckCheck
+                  "
+                  [size]="19"
+              /></span>
+              <div>
+                <strong>{{ event.name }}</strong>
+                <p>{{ event.detail }}</p>
+              </div>
+              <time>{{ event.time }}</time>
+            </div>
+          } @empty {
+            <div class="empty-state">
+              <lucide-icon [img]="icons.Activity" [size]="25" /><strong
+                >No changes yet</strong
+              >
+            </div>
+          }
+        </section>
+      }
+      <footer class="page-footer">
+        <span
+          ><span class="tiny-dot green"></span>All changes validated before
+          apply</span
+        ><span
+          >MeshQuark<span class="footer-dot">/</span>Network operations</span
+        >
+      </footer>
+    </main>
+  </div>
+</div>
+
+@if (createOpen()) {
+  <div class="modal-backdrop" (click)="createOpen.set(false)">
+    <section
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-title"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-heading">
+        <span class="dialog-icon"
+          ><lucide-icon [img]="icons.NetworkIcon" [size]="23" /></span
+        ><button
+          class="icon-button"
+          aria-label="Close create network"
+          (click)="createOpen.set(false)"
+        >
+          <lucide-icon [img]="icons.X" [size]="20" />
+        </button>
+      </div>
+      <h2 id="create-title">Create network</h2>
+      <p class="dialog-subtitle">
+        Plan a network in the {{ fabric() }} Fabric.
+      </p>
+      <form (ngSubmit)="createNetwork()" class="network-form">
+        <label
+          >Network name<input
+            name="name"
+            [(ngModel)]="draft.name"
+            placeholder="e.g. analytics-eu"
+            required
+            autofocus
+            maxlength="48"
+        /></label>
+        <div class="form-grid">
+          <label
+            >Provider<select
+              name="provider"
+              [(ngModel)]="draft.provider"
+              (ngModelChange)="providerChanged()"
+            >
+              <option value="azure">Azure</option>
+              @if (fabric() === "production") {
+                <option value="aws">AWS</option>
+              }
+            </select></label
+          ><label
+            >Region<select name="region" [(ngModel)]="draft.region">
+              @if (draft.provider === "azure") {
+                <option>West Europe</option>
+                <option>North Europe</option>
+              } @else {
+                <option>US East (N. Virginia)</option>
+                <option>US West (Oregon)</option>
+              }
+            </select></label
+          >
+        </div>
+        <label
+          >Address range<input
+            name="cidr"
+            [(ngModel)]="draft.cidr"
+            [placeholder]="
+              fabric() === 'development'
+                ? '10.81.0.0/16'
+                : draft.provider === 'azure'
+                  ? '10.23.0.0/16'
+                  : '10.42.0.0/16'
+            "
+            required
+          /><small
+            >Address pool:
+            {{
+              fabric() === "development"
+                ? "10.80.0.0/14"
+                : draft.provider === "azure"
+                  ? "10.20.0.0/14"
+                  : "10.40.0.0/14"
+            }}</small
+          ></label
+        ><label
+          >Network role<select name="role" [(ngModel)]="draft.role">
+            <option value="workload">Workload</option>
+            <option value="shared">Shared</option>
+            <option value="hub">Hub</option>
+          </select></label
+        >
+        <div class="form-notice">
+          <lucide-icon [img]="icons.ShieldCheck" [size]="18" /><span
+            >Initial status: <strong>Planned</strong><br />Internet egress:
+            <strong>None</strong></span
+          >
+        </div>
+        @if (formError()) {
+          <p class="form-error" role="alert">{{ formError() }}</p>
+        }
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="button secondary"
+            (click)="createOpen.set(false)"
+          >
+            Cancel</button
+          ><button type="submit" class="button primary">
+            <lucide-icon [img]="icons.Plus" [size]="16" />Add to plan
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+
+@if (selectedNetwork(); as network) {
+  <div class="drawer-backdrop" (click)="selectedNetwork.set(null)">
+    <section
+      class="detail-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="network-title"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="drawer-top">
+        <span class="eyebrow">NETWORK DETAILS</span
+        ><button
+          class="icon-button"
+          aria-label="Close network details"
+          (click)="selectedNetwork.set(null)"
+        >
+          <lucide-icon [img]="icons.X" [size]="20" />
+        </button>
+      </div>
+      <span class="detail-icon"
+        ><lucide-icon [img]="icons.NetworkIcon" [size]="27"
+      /></span>
+      <h2 id="network-title">{{ network.name }}</h2>
+      <span [class]="'status ' + network.status"
+        ><i></i>{{ label(network.status) }}</span
+      >
+      @if (network.status === "drifted") {
+        <div class="drift-notice">
+          <lucide-icon [img]="icons.GitBranch" [size]="18" />
+          <div>
+            <strong>Configuration drift detected</strong>
+            <p>
+              A route was changed outside MeshQuark. Review the provider
+              configuration before applying changes.
+            </p>
+          </div>
+        </div>
+      }
+      <h3>Configuration</h3>
+      <dl class="detail-list">
+        <div>
+          <dt>Fabric</dt>
+          <dd>{{ fabric() }}</dd>
+        </div>
+        <div>
+          <dt>Address space</dt>
+          <dd class="mono">{{ network.cidrs.join(", ") }}</dd>
+        </div>
+        <div>
+          <dt>Account</dt>
+          <dd>{{ network.account }}</dd>
+        </div>
+        <div>
+          <dt>Region</dt>
+          <dd>{{ network.region }}</dd>
+        </div>
+        <div>
+          <dt>Role</dt>
+          <dd>{{ network.role }}</dd>
+        </div>
+        <div>
+          <dt>Subnets</dt>
+          <dd>{{ network.subnets }}</dd>
+        </div>
+        <div>
+          <dt>Internet egress</dt>
+          <dd>{{ network.egress }}</dd>
+        </div>
+        <div>
+          <dt>Address pool</dt>
+          <dd>{{ network.addressPool }}</dd>
+        </div>
+      </dl>
+      <h3>Tags</h3>
+      <div class="tags">
+        <span>environment: {{ network.tags["environment"] }}</span>
+        @if (network.tags["team"]) {
+          <span>team: {{ network.tags["team"] }}</span>
+        }
+      </div>
+      <div class="drawer-note">
+        <lucide-icon [img]="icons.ShieldCheck" [size]="17" />{{
+          network.status === "planned"
+            ? "No provider resources deployed."
+            : "Managed by MeshQuark. Last checked 12 minutes ago."
+        }}
+      </div>
+    </section>
+  </div>
+}
+
+@if (selectedResource(); as resource) {
+  <div class="drawer-backdrop" (click)="selectedResource.set(null)">
+    <section
+      class="detail-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="resource-title"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="drawer-top">
+        <span class="eyebrow">{{ resource.kind }}</span><button
+          class="icon-button"
+          aria-label="Close resource details"
+          (click)="selectedResource.set(null)"
+        >
+          <lucide-icon [img]="icons.X" [size]="20" />
+        </button>
+      </div>
+      <span class="detail-icon"
+        ><lucide-icon
+          [img]="
+            resource.kind.startsWith('FR-') ? icons.ShieldCheck : icons.Boxes
+          "
+          [size]="27"
+      /></span>
+      <h2 id="resource-title">{{ resource.name }}</h2>
+      <span [class]="'status ' + resource.status"
+        ><i></i>{{ label(resource.status) }}</span
+      >
+      <h3>Details</h3>
+      <dl class="detail-list">
+        <div>
+          <dt>Fabric</dt>
+          <dd>{{ fabric() }}</dd>
+        </div>
+        <div>
+          <dt>Type / Reference</dt>
+          <dd>{{ resource.kind }}</dd>
+        </div>
+        <div>
+          <dt>Configuration</dt>
+          <dd>{{ resource.detail }}</dd>
+        </div>
+        <div>
+          <dt>Scope / Changes</dt>
+          <dd>{{ resource.location }}</dd>
+        </div>
+      </dl>
+      @if (resource.kind.startsWith("FR-")) {
+        <h3>Justification</h3>
+        <p class="detail-paragraph">
+          {{
+            resource.kind === "FR-024"
+              ? "Enable health monitoring of shared services from the operations network."
+              : resource.kind === "FR-023"
+                ? "Enable encrypted replication between the production and data services networks."
+                : "Remove access from the retired office network."
+          }}
+        </p>
+        <h3>Validation findings</h3>
+        <div class="form-notice">
+          <lucide-icon [img]="icons.CircleCheck" [size]="18" /><span
+            >Mock validation passed.<br />One target policy. Owner: Alex
+            Morgan.</span
+          >
+        </div>
+        @if (resource.status === "pendingApproval") {
+          <div class="approval-actions">
+            <button
+              class="button secondary"
+              (click)="decide(resource, 'rejected')"
+            >
+              <lucide-icon [img]="icons.X" [size]="16" />Reject</button
+            ><button
+              class="button primary"
+              (click)="decide(resource, 'approved')"
+            >
+              <lucide-icon [img]="icons.Check" [size]="16" />Approve request
+            </button>
+          </div>
+        }
+        <p class="drawer-note">
+          Approval updates local mock data only. No firewall rules are applied.
+        </p>
+      }
+    </section>
+  </div>
+}
+
+@if (toast()) {
+  <div class="toast" role="status">
+    <lucide-icon [img]="icons.CircleCheck" [size]="19" /><span>{{
+      toast()
+    }}</span
+    ><button aria-label="Dismiss message" (click)="toast.set('')">
+      <lucide-icon [img]="icons.X" [size]="16" />
+    </button>
+  </div>
+}
