@@ -25,7 +25,8 @@ If Node.js was just installed on Windows, restart the terminal so `node` and `np
 
 - Fabric overview centered on an interactive environment map, with address utilization and recent activity below.
 - Pan, zoom, drag objects, fit the full map, and select nodes or connection edges for contextual actions: view details, highlight relationships, open the resource list, or review network drift.
-- The map includes all objects represented in the selected Fabric's mock inventory, including planned/new networks, connectivity, address pools, accounts, private DNS, and firewall requests. Subnets and DNS records remain aggregate counts, not individual fixture objects.
+- The map focuses on networks, hubs, gateways, sites, and their connections. Administrative objects, address pools, DNS resources, and firewall requests remain in their sidebar views. Account, region, and role are available in network popups instead of separate graph nodes.
+- Mouse-wheel zoom is pointer-centered and capped to a small step. Node-type colors remain distinct in both themes; borders indicate planned or drifted state, and a neutral grid improves contrast.
 - Sidebar views for networks, connectivity, address pools, firewall requests, private DNS, accounts, and activity.
 - Top navigation with notifications and a mock user-profile menu.
 - Uploaded MeshQuark branding, blue-green tinted surfaces, and a light/dark toggle. The initial theme follows the system; an explicit choice is saved locally.

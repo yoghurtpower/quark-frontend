@@ -372,9 +372,45 @@
   background: var(--green-light);
 }
 :root .environment-canvas {
+  --topology-background: #f1f4f6;
+  --topology-grid: #e2e8ed;
   border-color: var(--border);
-  background: radial-gradient(var(--graph-dot) 0.8px, transparent 0.8px) 0 0 /
-    16px 16px var(--canvas);
+  background-color: var(--topology-background);
+  background-image:
+    linear-gradient(var(--topology-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--topology-grid) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+:root[data-theme="dark"] .environment-canvas {
+  --topology-background: #101820;
+  --topology-grid: #192731;
+}
+.diagram-type-swatch {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border: 1px solid;
+  border-radius: 3px;
+}
+.diagram-network-context {
+  margin: 0 0 12px;
+  font-size: 10px;
+}
+.diagram-network-context > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 6px 0;
+}
+.diagram-network-context dt {
+  color: var(--muted);
+}
+.diagram-network-context dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  color: var(--ink);
 }
 :root :is(th, .profile-note, .filter-row button, .diagram-object-button) {
   background: var(--surface-soft);

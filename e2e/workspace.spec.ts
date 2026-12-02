@@ -11,7 +11,7 @@ test('brand themes persist and diagram object icons stay distinct', async ({ pag
     const graph = angular.getComponent(element.closest('app-environment-diagram')!).graph;
     return new Set(graph.nodes().map(node => node.data('icon'))).size;
   });
-  expect(iconCount).toBeGreaterThanOrEqual(10);
+  expect(iconCount).toBeGreaterThanOrEqual(4);
   await page.screenshot({path: testInfo.outputPath('theme-light.png')});
   await page.getByRole('button', {name: 'Switch to dark mode', exact: true}).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -103,8 +103,8 @@ test('environment selection, zoom, and Fabric isolation work', async ({ page }, 
   await page.getByRole('button', {name: 'Highlight relationships', exact: true}).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', {name: 'Fit view', exact: true}).click();
-  await page.getByRole('button', {name: 'Actions for sites-pool', exact: true}).click();
-  const popup = page.getByRole('dialog', {name: 'sites-pool actions'});
+  await page.getByRole('button', {name: 'Actions for london-office', exact: true}).click();
+  const popup = page.getByRole('dialog', {name: 'london-office actions'});
   await expect(popup).toBeVisible();
   const bounds = await popup.boundingBox();
   const viewport = page.viewportSize()!;
@@ -145,4 +145,37 @@ test('rendered environment nodes open their own action popup', async ({ page }, 
   await expect(popup).toBeVisible();
   await popup.getByRole('button', {name: 'View details'}).click();
   await expect(page.getByRole('dialog', {name: 'production-eu', exact: true})).toBeVisible();
+});
+
+test('topology excludes administrative objects and limits wheel zoom', async ({ page }, testInfo) => {
+  await page.goto('/');
+  const canvas = page.locator('.environment-canvas');
+  await expect(canvas.locator('canvas').first()).toBeVisible();
+  await canvas.scrollIntoViewIfNeeded();
+  const state = await canvas.evaluate(element => {
+    const angular = (window as unknown as {ng: {getComponent: (host: Element) => {graph: import('cytoscape').Core}}}).ng;
+    const graph = angular.getComponent(element.closest('app-environment-diagram')!).graph;
+    return {kinds: [...new Set(graph.nodes().map(node => node.data('kind')))], colors: [...new Set(graph.nodes().map(node => node.style('background-color')))], zoom: graph.zoom()};
+  });
+  expect(state.kinds.sort()).toEqual(['Gateway', 'Hub', 'Network', 'Site']);
+  expect(state.colors).toHaveLength(4);
+  const initialLabel = await page.locator('.zoom-label').innerText();
+  const bounds = await canvas.boundingBox();
+  await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
+  await page.mouse.wheel(0, -1200);
+  await expect(page.locator('.zoom-label')).not.toHaveText(initialLabel);
+  const zoom = await canvas.evaluate(element => {
+    const angular = (window as unknown as {ng: {getComponent: (host: Element) => {graph: import('cytoscape').Core}}}).ng;
+    return angular.getComponent(element.closest('app-environment-diagram')!).graph.zoom();
+  });
+  expect(zoom / state.zoom).toBeGreaterThan(1);
+  expect(zoom / state.zoom).toBeLessThan(1.1);
+  await page.getByRole('button', {name: 'Fit view', exact: true}).click();
+  await page.locator('.diagram-object-list summary').click();
+  await page.getByRole('button', {name: 'Actions for production-eu', exact: true}).click();
+  const popup = page.getByRole('dialog', {name: 'production-eu actions'});
+  await expect(popup.locator('.diagram-network-context')).toContainText('Azure Production');
+  await expect(popup.locator('.diagram-network-context')).toContainText('West Europe');
+  await page.keyboard.press('Escape');
+  await page.screenshot({path: testInfo.outputPath('readable-topology.png')});
 });

@@ -43,7 +43,7 @@ interface DiagramObject {
       <div class="section-heading environment-heading">
         <div>
           <h2 id="environment-title">
-            Environment map <span class="subtle-label">{{ fabric() }}</span>
+            Network topology <span class="subtle-label">{{ fabric() }}</span>
           </h2>
           <p>{{ objects().length }} objects across your Fabric</p>
         </div>
@@ -93,7 +93,12 @@ interface DiagramObject {
       </div>
       <div class="diagram-type-legend" aria-label="Object types">
         @for (kind of objectKinds(); track kind) {
-          <span
+          <span [style.color]="kindColors(kind).ink"
+            ><i
+              class="diagram-type-swatch"
+              [style.background]="kindColors(kind).fill"
+              [style.border-color]="kindColors(kind).border"
+            ></i
             ><lucide-icon [img]="objectIcon(kind).name" [size]="15" />{{
               kind
             }}</span
@@ -161,6 +166,24 @@ interface DiagramObject {
           </div>
           <strong>{{ object.name }}</strong>
           <p>{{ object.detail }}</p>
+          @if (object.network; as network) {
+            <dl class="diagram-network-context">
+              <div>
+                <dt>Account</dt>
+                <dd>{{ network.account }}</dd>
+              </div>
+              <div>
+                <dt>Region</dt>
+                <dd>{{ network.region }}</dd>
+              </div>
+              <div>
+                <dt>Role</dt>
+                <dd>{{ network.role }}</dd>
+              </div>
+            </dl>
+          } @else if (object.resource; as resource) {
+            <p>{{ resource.location }}</p>
+          }
           <span [class]="'status ' + object.status"
             ><i></i>{{ statusLabel(object.status) }}</span
           >
@@ -225,6 +248,27 @@ export class EnvironmentDiagramComponent implements AfterViewInit, OnDestroy {
   private graph?: Core;
   private resizeObserver?: ResizeObserver;
   private destroyed = false;
+  private readonly onWheel = (event: WheelEvent): void => {
+    if (!this.graph || event.deltaY === 0 || event.ctrlKey) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    this.closeMenu();
+    const bounds = this.canvas().nativeElement.getBoundingClientRect();
+    const delta =
+      event.deltaY *
+      (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? bounds.height : 1);
+    const factor = Math.exp(-Math.max(-120, Math.min(120, delta)) * 0.0007);
+    this.graph.zoom({
+      level: Math.max(
+        this.graph.minZoom(),
+        Math.min(this.graph.maxZoom(), this.graph.zoom() * factor),
+      ),
+      renderedPosition: {
+        x: event.clientX - bounds.left,
+        y: event.clientY - bounds.top,
+      },
+    });
+  };
 
   readonly objects = computed<DiagramObject[]>(() => [
     ...this.networks().map((network) => ({
@@ -236,19 +280,28 @@ export class EnvironmentDiagramComponent implements AfterViewInit, OnDestroy {
       view: "Networks" as View,
       network,
     })),
-    ...Object.entries(this.inventory()).flatMap(([view, resources]) =>
-      resources.map((resource) => ({
-        id: `${view}:${resource.name}`,
+    ...(this.inventory()["Connectivity"] ?? [])
+      .filter((resource) =>
+        [
+          "Hub",
+          "Gateway",
+          "Site",
+          "Attachment",
+          "Tunnel",
+          "Peering",
+          "Circuit",
+          "Firewall",
+        ].includes(resource.kind),
+      )
+      .map((resource) => ({
+        id: `Connectivity:${resource.name}`,
         name: resource.name,
-        kind: resource.kind.startsWith("FR-")
-          ? "FirewallRequest"
-          : resource.kind,
+        kind: resource.kind,
         status: resource.status,
         detail: resource.detail,
-        view: view as View,
+        view: "Connectivity" as View,
         resource,
       })),
-    ),
   ]);
   readonly objectKinds = computed(() => [
     ...new Set(this.objects().map((object) => object.kind)),
@@ -269,6 +322,10 @@ export class EnvironmentDiagramComponent implements AfterViewInit, OnDestroy {
   async ngAfterViewInit(): Promise<void> {
     const cytoscape = (await import("cytoscape")).default;
     if (this.destroyed) return;
+    this.canvas().nativeElement.addEventListener("wheel", this.onWheel, {
+      passive: false,
+      capture: true,
+    });
     this.graph = cytoscape({
       container: this.canvas().nativeElement,
       minZoom: 0.15,
@@ -374,7 +431,6 @@ export class EnvironmentDiagramComponent implements AfterViewInit, OnDestroy {
     });
     this.resizeObserver = new ResizeObserver(() => {
       this.graph?.resize();
-      this.graph?.fit(undefined, 35);
     });
     this.resizeObserver.observe(this.canvas().nativeElement);
     this.render(this.objects());
@@ -385,6 +441,37 @@ export class EnvironmentDiagramComponent implements AfterViewInit, OnDestroy {
     return objectIcons[kind as keyof typeof objectIcons] ?? objectIcons.Network;
   }
 
+  kindColors(kind: string): { fill: string; border: string; ink: string } {
+    const light: Record<string, { fill: string; border: string; ink: string }> =
+      {
+        Network: { fill: "#d6e8ff", border: "#3979bd", ink: "#1d5085" },
+        Hub: { fill: "#c5ede1", border: "#278569", ink: "#175d49" },
+        Gateway: { fill: "#ffe8b8", border: "#b58020", ink: "#795415" },
+        Site: { fill: "#fbd9d1", border: "#bb6958", ink: "#853d30" },
+        Firewall: { fill: "#f4cfde", border: "#b94b74", ink: "#82324f" },
+        Attachment: { fill: "#d6e8ff", border: "#5882a7", ink: "#315c82" },
+        Tunnel: { fill: "#cdf0f4", border: "#3295a5", ink: "#216570" },
+        Peering: { fill: "#d8e8d2", border: "#638650", ink: "#405e31" },
+        Circuit: { fill: "#e4def7", border: "#8575ae", ink: "#625084" },
+      };
+    const dark: Record<string, { fill: string; border: string; ink: string }> =
+      {
+        Network: { fill: "#20466c", border: "#6eabe8", ink: "#d3e9ff" },
+        Hub: { fill: "#185c48", border: "#58c8a1", ink: "#d0f7e7" },
+        Gateway: { fill: "#63491e", border: "#d9b052", ink: "#fff0cc" },
+        Site: { fill: "#653b33", border: "#e19581", ink: "#ffe1d8" },
+        Firewall: { fill: "#612d43", border: "#e48eae", ink: "#ffe0ec" },
+        Attachment: { fill: "#20466c", border: "#88b1d8", ink: "#b7d8f8" },
+        Tunnel: { fill: "#1a4c58", border: "#5cb8c6", ink: "#a6e3ec" },
+        Peering: { fill: "#355334", border: "#91bd80", ink: "#d8eed0" },
+        Circuit: { fill: "#493e67", border: "#b0a0d5", ink: "#e6dcff" },
+      };
+    return (
+      (this.theme.isDark() ? dark : light)[kind] ??
+      (this.theme.isDark() ? dark["Network"] : light["Network"])
+    );
+  }
+
   private iconImage(kind: string): string {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     for (const [name, value] of Object.entries({
@@ -392,7 +479,7 @@ export class EnvironmentDiagramComponent implements AfterViewInit, OnDestroy {
       height: "24",
       viewBox: "0 0 24 24",
       fill: "none",
-      stroke: this.theme.isDark() ? "#71d8d1" : "#237d96",
+      stroke: this.kindColors(kind).ink,
       "stroke-width": "1.7",
       "stroke-linecap": "round",
       "stroke-linejoin": "round",
@@ -434,46 +521,61 @@ export class EnvironmentDiagramComponent implements AfterViewInit, OnDestroy {
         "background-position-y": "50%",
         "background-fit": "none",
       })
+      .selector('node[kind = "Network"]')
+      .style({
+        "background-color": this.kindColors("Network").fill,
+        "border-color": this.kindColors("Network").border,
+        color: this.kindColors("Network").ink,
+      })
       .selector('node[kind = "Hub"]')
       .style({
         shape: "hexagon",
-        "background-color": dark ? "#16504f" : "#c2e8e2",
-        "border-color": dark ? "#3caeaa" : "#5caaa8",
+        "background-color": this.kindColors("Hub").fill,
+        "border-color": this.kindColors("Hub").border,
+        color: this.kindColors("Hub").ink,
       })
       .selector('node[kind = "Gateway"]')
       .style({
-        "background-color": dark ? "#183f57" : "#cde4f2",
-        "border-color": dark ? "#4281a0" : "#7dacc8",
-      })
-      .selector('node[kind = "AddressPool"]')
-      .style({
-        shape: "barrel",
-        "background-color": dark ? "#183f49" : "#d2e8ed",
+        "background-color": this.kindColors("Gateway").fill,
+        "border-color": this.kindColors("Gateway").border,
+        color: this.kindColors("Gateway").ink,
       })
       .selector('node[kind = "Site"]')
       .style({
-        "background-color": dark ? "#243f42" : "#deebe7",
-        "border-color": color("--border"),
+        "background-color": this.kindColors("Site").fill,
+        "border-color": this.kindColors("Site").border,
+        color: this.kindColors("Site").ink,
+      })
+      .selector('node[kind = "Firewall"]')
+      .style({
+        "background-color": this.kindColors("Firewall").fill,
+        "border-color": this.kindColors("Firewall").border,
+        color: this.kindColors("Firewall").ink,
       })
       .selector('node[status = "drifted"]')
       .style({
-        "background-color": dark ? "#453d26" : "#f6ecd2",
         "border-color": "#c79a40",
       })
       .selector('node[status = "planned"]')
       .style({
-        "background-color": dark ? "#203b50" : "#dce9f4",
-        "border-color": "#709abd",
+        "border-style": "dashed",
+        "border-width": 2,
       })
       .selector("edge")
       .style({
-        "line-color": color("--graph-line"),
-        "target-arrow-color": color("--graph-line"),
+        width: 2,
+        "line-color": dark ? "#718a9c" : "#6b8192",
+        "target-arrow-color": dark ? "#718a9c" : "#6b8192",
         color: color("--muted"),
-        "text-background-color": color("--canvas"),
+        "text-background-color": dark ? "#101820" : "#f1f4f6",
+      })
+      .selector('edge[kind = "Attachment"]')
+      .style({
+        "line-color": this.kindColors("Attachment").border,
+        "target-arrow-color": this.kindColors("Attachment").border,
       })
       .selector('edge[kind = "Tunnel"]')
-      .style({ "line-color": color("--green") })
+      .style({ "line-color": this.kindColors("Tunnel").border })
       .selector(".highlighted")
       .style({ "border-color": color("--green") })
       .update();
@@ -495,21 +597,11 @@ export class EnvironmentDiagramComponent implements AfterViewInit, OnDestroy {
         string,
         { x: number; y: number; dx: number; dy: number }
       > = {
-        Account: { x: 100, y: 80, dx: 0, dy: 110 },
-        AddressPool: { x: 100, y: 480, dx: 0, dy: 110 },
-        Network: { x: 360, y: 80, dx: 0, dy: 110 },
-        Hub: { x: 610, y: 140, dx: 0, dy: 220 },
-        Gateway: { x: 850, y: 140, dx: 0, dy: 220 },
-        Site: { x: 850, y: 620, dx: 0, dy: 110 },
-        DnsZone: { x: 1090, y: 80, dx: 0, dy: 110 },
-        DnsResolver: { x: 1090, y: 350, dx: 0, dy: 110 },
-        DnsForwardingRule: { x: 1090, y: 490, dx: 0, dy: 110 },
-        FirewallRequest: {
-          x: 360,
-          y: Math.max(790, this.networks().length * 110 + 80),
-          dx: 245,
-          dy: 0,
-        },
+        Network: { x: 140, y: 80, dx: 0, dy: 115 },
+        Hub: { x: 450, y: 140, dx: 0, dy: 230 },
+        Gateway: { x: 760, y: 140, dx: 0, dy: 230 },
+        Site: { x: 760, y: 600, dx: 0, dy: 115 },
+        Firewall: { x: 450, y: 600, dx: 0, dy: 115 },
       };
       const origin = origins[object.kind] ?? {
         x: 1090,
@@ -551,24 +643,6 @@ export class EnvironmentDiagramComponent implements AfterViewInit, OnDestroy {
           },
         });
     };
-    for (const network of this.networks()) {
-      link(
-        find(network.account, "Account"),
-        find(network.name, "Network"),
-        "Account",
-      );
-      const pool =
-        network.addressPool === "pool-europe"
-          ? "europe-pool"
-          : network.addressPool === "pool-americas"
-            ? "americas-pool"
-            : "development-pool";
-      link(
-        find(pool, "AddressPool"),
-        find(network.name, "Network"),
-        "Allocation",
-      );
-    }
     for (const object of objects) {
       if (object.kind === "Attachment" || object.kind === "Tunnel") {
         const [source, target] = object.detail.split(" / ");
@@ -580,33 +654,15 @@ export class EnvironmentDiagramComponent implements AfterViewInit, OnDestroy {
           object.kind,
         );
       }
-      if (object.kind === "Gateway" || object.kind === "DnsResolver") {
-        const host =
-          object.kind === "Gateway"
-            ? object.detail.split(" / ")[1]
-            : object.detail.split(" / ")[0];
+      if (object.kind === "Gateway") {
+        const host = object.detail.split(" / ")[1];
         link(
-          find(host, object.kind === "Gateway" ? "Hub" : "Network"),
+          find(host, "Hub") ?? find(host, "Network") ?? find(host, "Site"),
           object,
           "Hosts",
         );
       }
     }
-    link(
-      find("sites-pool", "AddressPool"),
-      find("london-office", "Site"),
-      "Allocation",
-    );
-    link(
-      find("europe-resolver", "DnsResolver"),
-      find("office.meshquark.net", "DnsForwardingRule"),
-      "Contains",
-    );
-    link(
-      find("office.meshquark.net", "DnsForwardingRule"),
-      find("london-office", "Site"),
-      "Forwards to",
-    );
     this.graph.elements().remove();
     this.graph.add(elements);
     this.graph.layout({ name: "preset", fit: true, padding: 35 }).run();
@@ -674,6 +730,11 @@ export class EnvironmentDiagramComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroyed = true;
     this.resizeObserver?.disconnect();
+    this.canvas().nativeElement.removeEventListener(
+      "wheel",
+      this.onWheel,
+      true,
+    );
     this.graph?.destroy();
   }
 }
