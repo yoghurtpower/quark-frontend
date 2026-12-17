@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "start": "ng serve --host 127.0.0.1",
+    "start:production": "ng serve --host 127.0.0.1 --configuration production",
     "build": "ng build",
     "test": "playwright test"
   },

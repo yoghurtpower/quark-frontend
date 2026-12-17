@@ -1,4 +1,14 @@
 import { bootstrapApplication } from "@angular/platform-browser";
-import { AppComponent } from "./app/app.component";
+import { environment } from "./environments/environment";
 
-bootstrapApplication(AppComponent).catch(console.error);
+async function start(): Promise<void> {
+  if (environment.mode === "production") {
+    const { bootstrapProduction } = await import("./app/production/bootstrap");
+    await bootstrapProduction();
+    return;
+  }
+  const { AppComponent } = await import("./app/app.component");
+  await bootstrapApplication(AppComponent);
+}
+
+start().catch(console.error);

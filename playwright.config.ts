@@ -10,13 +10,26 @@ export default defineConfig({
     screenshot: 'only-on-failure'
   },
   projects: [
-    {name: 'desktop', use: {...devices['Desktop Chrome']}},
-    {name: 'mobile', use: {...devices['iPhone 13'], defaultBrowserType: 'chromium'}}
+    {name: 'desktop', testIgnore: /production\//, use: {...devices['Desktop Chrome']}},
+    {name: 'mobile', testIgnore: /production\//, use: {...devices['iPhone 13'], defaultBrowserType: 'chromium'}},
+    {
+      name: 'production',
+      testMatch: /production\/.*\.spec\.ts/,
+      use: {...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:4300'}
+    }
   ],
-  webServer: {
-    command: 'npm start -- --port 4200',
-    url: 'http://127.0.0.1:4200',
-    reuseExistingServer: !process.env['CI'],
-    timeout: 120000
-  }
+  webServer: [
+    {
+      command: 'npm start -- --port 4200',
+      url: 'http://127.0.0.1:4200',
+      reuseExistingServer: !process.env['CI'],
+      timeout: 120000
+    },
+    {
+      command: 'npm run start:production -- --port 4300',
+      url: 'http://127.0.0.1:4300',
+      reuseExistingServer: !process.env['CI'],
+      timeout: 120000
+    }
+  ]
 });

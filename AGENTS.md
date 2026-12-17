@@ -131,7 +131,8 @@ Not decided yet. Do not assume an answer; ask or flag it.
 
 - **Repo:** quark-frontend, the MeshQuark network operations frontend. Domain documentation is copied into `docs/`; canonical model changes belong in quark-core.
 - **Stack:** Angular 21 standalone components and signals, TypeScript, Tailwind CSS 4, Angular CDK, and `@lucide/angular`.
-- **Layout:** `src/app/` UI and mock data, `src/styles.css` shared styles, `e2e/` Playwright workflows, `docs/` domain model.
-- **Build and test:** `npm ci`, `npm run build`, `npx playwright install chromium`, and `npm test`. Preview: `npm start` at `http://127.0.0.1:4200`.
-- **Mock boundary:** In-memory fixtures only; refresh resets changes. No real authentication, backend/provider calls, or rule application. Preserve documented neutral domain names and lifecycle defaults.
+- **Layout:** `src/app/` mock UI and data, `src/app/api/` backend client and sign-in, `src/app/production/` backend-connected views, `src/environments/` mock and production settings, `src/styles.css` and `src/styles-production.css` styles, `e2e/` Playwright workflows (`e2e/production/` for production mode), `docs/` domain model.
+- **Build and test:** `npm ci`, `npm run build`, `npx playwright install chromium`, and `npm test`. Mock preview: `npm start` at `http://127.0.0.1:4200`. Backend-connected preview: `npm run start:production` (needs quark-core and Keycloak running; see `README.md`).
+- **Mock boundary:** Mock mode (`npm start`) uses in-memory fixtures only; refresh resets changes. No real authentication, backend/provider calls, or rule application. Do not change mock behaviour when working on production mode. Preserve documented neutral domain names and lifecycle defaults.
+- **Production mode:** The `production` build configuration swaps in `environment.production.ts` and mounts `src/app/production/`. It calls only endpoints quark-core serves, authenticates with OIDC (PKCE), and never shows or stores submitted credentials.
 - **Custom agent:** `.github/agents/network-architect.agent.md` designs and documents the domain model in `docs/`.

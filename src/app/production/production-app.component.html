@@ -1,0 +1,184 @@
+@if (auth.error()) {
+  <main class="signin-screen">
+    <section class="signin-card" role="alert">
+      <span class="detail-icon"
+        ><lucide-icon [img]="icons.ShieldCheck" [size]="27"
+      /></span>
+      <h1>Sign-in failed</h1>
+      <p>{{ auth.error() }}</p>
+      <button class="button primary" (click)="auth.login()">Try again</button>
+    </section>
+  </main>
+} @else {
+  <div class="app-shell">
+    @if (mobileNav()) {
+      <button
+        class="sidebar-backdrop"
+        aria-label="Close navigation"
+        (click)="mobileNav.set(false)"
+      ></button>
+    }
+    <aside
+      class="sidebar"
+      [class.is-open]="mobileNav()"
+      aria-label="Main navigation"
+    >
+      <a
+        class="brand"
+        href="#"
+        (click)="$event.preventDefault(); navigate('Overview')"
+        aria-label="MeshQuark overview"
+        ><img
+          class="brand-logo"
+          [src]="
+            theme.isDark()
+              ? 'assets/meshquark-logo-dark.png'
+              : 'assets/meshquark-logo.png'
+          "
+          alt="MeshQuark"
+          width="180"
+          height="136"
+      /></a>
+      <nav>
+        <div class="nav-label">WORKSPACE</div>
+        @for (item of navItems; track item.name) {
+          <button
+            class="nav-item"
+            [class.active]="view() === item.name"
+            [attr.aria-current]="view() === item.name ? 'page' : null"
+            (click)="navigate(item.name)"
+          >
+            <lucide-icon [img]="item.icon" [size]="18" /><span>{{
+              item.name
+            }}</span>
+          </button>
+        }
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="environment-dot"></span
+        ><span class="backend-origin" [title]="backend">Connected to backend</span
+        ><span class="version">v0.1</span>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="flex items-center gap-3 min-w-0">
+          <button
+            class="icon-button mobile-menu"
+            aria-label="Open navigation"
+            (click)="mobileNav.set(true)"
+          >
+            <lucide-icon [img]="icons.Menu" [size]="21" /></button
+          ><span class="topbar-context">Workspace</span
+          ><span class="topbar-slash">/</span
+          ><span class="topbar-page">{{ view() }}</span>
+        </div>
+        <div class="topbar-actions">
+          <button
+            class="icon-button theme-toggle"
+            [attr.aria-label]="
+              theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'
+            "
+            [attr.aria-pressed]="theme.isDark()"
+            (click)="theme.toggle()"
+          >
+            <lucide-icon
+              [img]="theme.isDark() ? icons.Sun : icons.Moon"
+              [size]="19"
+            />
+          </button>
+          <button
+            class="backend-badge"
+            [class.up]="health() === 'up'"
+            [class.down]="health() === 'down'"
+            [attr.aria-label]="'Backend status: ' + health()"
+            (click)="checkHealth()"
+          >
+            <span></span
+            >{{
+              health() === "up"
+                ? "Backend online"
+                : health() === "down"
+                  ? "Backend unreachable"
+                  : "Checking backend"
+            }}
+          </button>
+          <div class="topbar-divider"></div>
+          <div class="popover-anchor">
+            <button
+              class="profile-button"
+              aria-label="Profile"
+              [attr.aria-expanded]="profileOpen()"
+              (click)="profileOpen.set(!profileOpen())"
+            >
+              <span class="avatar">{{ session.initials() }}</span
+              ><span class="profile-copy"
+                ><strong>{{ session.label() || "Signed in" }}</strong
+                ><small>{{ session.me()?.email }}</small></span
+              ><lucide-icon [img]="icons.ChevronDown" [size]="15" />
+            </button>
+            @if (profileOpen()) {
+              <div class="popover profile-popover">
+                <div class="profile-info">
+                  <strong>{{ session.label() || "Signed in" }}</strong
+                  ><small>{{ session.me()?.email }}</small>
+                  @if (session.me(); as me) {
+                    <small class="mono" title="User ID">{{ me.id }}</small>
+                  }
+                  @if (session.error()) {
+                    <span class="form-error">{{ session.error() }}</span>
+                  }
+                </div>
+                <button class="popover-action" (click)="auth.logout()">
+                  <lucide-icon [img]="icons.LogOut" [size]="16" />Sign out
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="page-heading">
+          <div>
+            <div class="heading-line">
+              <h1>{{ view() }}</h1>
+            </div>
+            <p>{{ descriptions[view()] }}</p>
+          </div>
+        </div>
+
+        @switch (view()) {
+          @case ("Overview") {
+            <app-overview (navigateTo)="navigate($event)" />
+          }
+          @case ("Tickets") {
+            <app-tickets />
+          }
+          @case ("Accounts") {
+            <app-accounts />
+          }
+        }
+        <footer class="page-footer">
+          <span
+            ><span class="tiny-dot green"></span>Connected to {{ backend }}</span
+          ><span
+            >MeshQuark<span class="footer-dot">/</span>Network operations</span
+          >
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  @if (toast.message()) {
+    <div class="toast" role="status">
+      <lucide-icon [img]="icons.CircleCheck" [size]="19" /><span>{{
+        toast.message()
+      }}</span
+      ><button aria-label="Dismiss message" (click)="toast.dismiss()">
+        <lucide-icon [img]="icons.X" [size]="16" />
+      </button>
+    </div>
+  }
+}

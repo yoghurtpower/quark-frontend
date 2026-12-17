@@ -1,0 +1,427 @@
+<section class="resource-section">
+  <div class="table-toolbar">
+    <label class="search-field"
+      ><lucide-icon [img]="icons.Search" [size]="16" /><input
+        aria-label="Search tickets"
+        placeholder="Search tickets..."
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+    /></label>
+    <div class="flex gap-2 toolbar-actions">
+      <button class="button primary" (click)="openCreate()">
+        <lucide-icon [img]="icons.Plus" [size]="17" />Create ticket
+      </button>
+    </div>
+  </div>
+  <div class="filter-row filter-row-open">
+    <span>Type</span>
+    <label class="filter-select"
+      ><span class="sr-only">Ticket type</span
+      ><select [ngModel]="typeFilter()" (ngModelChange)="setFilter('type', $event)">
+        <option value="">All types</option>
+        <option value="task">Task</option>
+        <option value="changeRequest">Change request</option></select
+      ><lucide-icon [img]="icons.ChevronDown" [size]="13"
+    /></label>
+    <span>Status</span>
+    <label class="filter-select"
+      ><span class="sr-only">Ticket status</span
+      ><select [ngModel]="statusFilter()" (ngModelChange)="setFilter('status', $event)">
+        <option value="">All statuses</option>
+        <option value="open">Open</option>
+        <option value="pendingApproval">Pending approval</option>
+        <option value="approved">Approved</option>
+        <option value="rejected">Rejected</option>
+        <option value="inProgress">In progress</option>
+        <option value="resolved">Resolved</option>
+        <option value="closed">Closed</option>
+        <option value="withdrawn">Withdrawn</option></select
+      ><lucide-icon [img]="icons.ChevronDown" [size]="13"
+    /></label>
+    <button [class.selected]="scope() === 'all'" (click)="setFilter('scope', 'all')">All</button>
+    <button [class.selected]="scope() === 'requested'" (click)="setFilter('scope', 'requested')">
+      Requested by me
+    </button>
+    <button [class.selected]="scope() === 'assigned'" (click)="setFilter('scope', 'assigned')">
+      Assigned to me
+    </button>
+    <label class="fabric-filter"
+      ><span class="sr-only">Fabric</span
+      ><input
+        placeholder="Fabric"
+        [ngModel]="fabricFilter()"
+        (ngModelChange)="fabricFilter.set($event)"
+        (change)="load()"
+        (keydown.enter)="load()"
+    /></label>
+  </div>
+  @if (error()) {
+    <p class="form-error panel-error" role="alert">{{ error() }}</p>
+  }
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Type</th>
+          <th>Priority</th>
+          <th>Requester</th>
+          <th>Assignee</th>
+          <th>Status</th>
+          <th>Updated</th>
+          <th><span class="sr-only">Details</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (ticket of filtered(); track ticket.id) {
+          <tr>
+            <td>
+              <button class="resource-name" (click)="select(ticket)">
+                <span class="table-resource-icon"
+                  ><lucide-icon [img]="icons.Ticket" [size]="17" /></span
+                >{{ ticket.title }}
+              </button>
+            </td>
+            <td><span class="role-badge">{{ ticket.type }}</span></td>
+            <td><span [class]="'role-badge priority-' + ticket.priority">{{ ticket.priority }}</span></td>
+            <td class="id-cell">{{ session.who(ticket.requester) }}</td>
+            <td class="id-cell">{{ session.who(ticket.assignee) || "—" }}</td>
+            <td>
+              <span [class]="'status ' + ticket.status"><i></i>{{ label(ticket.status) }}</span>
+            </td>
+            <td>{{ date(ticket.updatedAt) }}</td>
+            <td>
+              <button
+                class="icon-button"
+                [attr.aria-label]="'View ' + ticket.title"
+                (click)="select(ticket)"
+              >
+                <lucide-icon [img]="icons.ChevronRight" [size]="17" />
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="8">
+              <div class="empty-state">
+                <lucide-icon [img]="icons.Ticket" [size]="25" /><strong>{{
+                  loading() ? "Loading tickets" : "No tickets found"
+                }}</strong
+                ><span>{{
+                  loading() ? "" : "Try another search or change the filters."
+                }}</span>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="table-footer">
+    <span>{{ filtered().length }} of {{ tickets().length }} tickets</span>
+  </div>
+</section>
+
+@if (createOpen()) {
+  <div class="modal-backdrop" (click)="createOpen.set(false)">
+    <section
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ticket-create-title"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-heading">
+        <span class="dialog-icon"
+          ><lucide-icon [img]="icons.Ticket" [size]="23" /></span
+        ><button
+          class="icon-button"
+          aria-label="Close create ticket"
+          (click)="createOpen.set(false)"
+        >
+          <lucide-icon [img]="icons.X" [size]="20" />
+        </button>
+      </div>
+      <h2 id="ticket-create-title">Create ticket</h2>
+      <p class="dialog-subtitle">
+        Change requests need approvers and wait for their decisions.
+      </p>
+      <form (ngSubmit)="create()" class="network-form">
+        <div class="form-grid">
+          <label
+            >Type<select name="type" [(ngModel)]="draft.type">
+              <option value="task">Task</option>
+              <option value="changeRequest">Change request</option>
+            </select></label
+          ><label
+            >Priority<select name="priority" [(ngModel)]="draft.priority">
+              @for (priority of priorities; track priority) {
+                <option [value]="priority">{{ priority }}</option>
+              }
+            </select></label
+          >
+        </div>
+        <label
+          >Title<input
+            name="title"
+            [(ngModel)]="draft.title"
+            required
+            maxlength="200"
+            placeholder="e.g. Plan the shared-services subnets"
+        /></label>
+        <label
+          >Description<textarea
+            name="description"
+            rows="3"
+            [(ngModel)]="draft.description"
+          ></textarea>
+        </label>
+        <div class="form-grid">
+          <label>Fabric<input name="fabric" [(ngModel)]="draft.fabric" /></label>
+          <label>Assignee (user ID)<input name="assignee" [(ngModel)]="draft.assignee" /></label>
+        </div>
+        @if (draft.type === "task") {
+          <label>Due<input name="dueAt" type="datetime-local" [(ngModel)]="draft.dueAt" /></label>
+        } @else {
+          <label
+            >Approvers (user IDs)<input
+              name="approvers"
+              [(ngModel)]="draft.approvers"
+              required
+            /><small>Separate with commas. You cannot approve your own request.</small></label
+          >
+          <label
+            >Justification<textarea
+              name="justification"
+              rows="3"
+              required
+              [(ngModel)]="draft.justification"
+            ></textarea>
+          </label>
+          <label
+            >Rollback plan<textarea
+              name="rollbackPlan"
+              rows="2"
+              [(ngModel)]="draft.rollbackPlan"
+            ></textarea>
+          </label>
+          <label>Planned for<input name="plannedAt" type="datetime-local" [(ngModel)]="draft.plannedAt" /></label>
+        }
+        <label
+          >Tags<textarea
+            name="tags"
+            rows="2"
+            [(ngModel)]="draft.tags"
+            placeholder="team=platform"
+          ></textarea
+          ><small>One key=value per line.</small></label
+        >
+        @if (formError()) {
+          <p class="form-error" role="alert">{{ formError() }}</p>
+        }
+        <div class="modal-actions">
+          <button type="button" class="button secondary" (click)="createOpen.set(false)">
+            Cancel</button
+          ><button type="submit" class="button primary" [disabled]="busy()">
+            <lucide-icon [img]="icons.Plus" [size]="16" />Create ticket
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+
+@if (selected(); as ticket) {
+  <div class="drawer-backdrop" (click)="closeDrawer()">
+    <section
+      class="detail-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ticket-title"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="drawer-top">
+        <span class="eyebrow">TICKET · {{ ticket.type }}</span
+        ><button class="icon-button" aria-label="Close ticket details" (click)="closeDrawer()">
+          <lucide-icon [img]="icons.X" [size]="20" />
+        </button>
+      </div>
+      <span class="detail-icon"><lucide-icon [img]="icons.Ticket" [size]="27" /></span>
+      <h2 id="ticket-title">{{ ticket.title }}</h2>
+      <div class="badge-row">
+        <span [class]="'status ' + ticket.status"><i></i>{{ label(ticket.status) }}</span>
+        <span [class]="'role-badge priority-' + ticket.priority">{{ ticket.priority }}</span>
+      </div>
+
+      @if (actionError()) {
+        <p class="form-error drawer-error" role="alert">{{ actionError() }}</p>
+      }
+
+      @if (nextStatuses().length) {
+        <div class="drawer-actions status-actions">
+          @for (status of nextStatuses(); track status) {
+            <button
+              class="button secondary"
+              [disabled]="busy()"
+              (click)="changeStatus(ticket, status)"
+            >
+              {{ actionLabels[status] }}
+            </button>
+          }
+        </div>
+      }
+
+      <h3>Details</h3>
+      @if (editing()) {
+        <form class="network-form" (ngSubmit)="saveEdit(ticket)">
+          <label>Title<input name="editTitle" [(ngModel)]="edit.title" required maxlength="200" /></label>
+          <label>Description<textarea name="editDescription" rows="3" [(ngModel)]="edit.description"></textarea></label>
+          <label
+            >Priority<select name="editPriority" [(ngModel)]="edit.priority">
+              @for (priority of priorities; track priority) {
+                <option [value]="priority">{{ priority }}</option>
+              }
+            </select></label
+          >
+          <label
+            >Tags<textarea name="editTags" rows="2" [(ngModel)]="edit.tags"></textarea
+            ><small>One key=value per line. Saving replaces all tags.</small></label
+          >
+          <div class="modal-actions">
+            <button type="button" class="button secondary" (click)="editing.set(false)">Cancel</button>
+            <button type="submit" class="button primary" [disabled]="busy()">Save changes</button>
+          </div>
+        </form>
+      } @else {
+        @if (ticket.description) {
+          <p class="detail-paragraph preserve-lines">{{ ticket.description }}</p>
+        }
+        <dl class="detail-list">
+          <div><dt>ID</dt><dd class="mono">{{ ticket.id }}</dd></div>
+          <div><dt>Requester</dt><dd>{{ session.who(ticket.requester) }}</dd></div>
+          <div><dt>Assignee</dt><dd>{{ session.who(ticket.assignee) || "Unassigned" }}</dd></div>
+          <div><dt>Fabric</dt><dd>{{ ticket.fabric || "—" }}</dd></div>
+          @if (ticket.details?.dueAt) {
+            <div><dt>Due</dt><dd>{{ date(ticket.details?.dueAt) }}</dd></div>
+          }
+          @if (ticket.details?.plannedAt) {
+            <div><dt>Planned for</dt><dd>{{ date(ticket.details?.plannedAt) }}</dd></div>
+          }
+          <div><dt>Created</dt><dd>{{ date(ticket.createdAt) }}</dd></div>
+          <div><dt>Updated</dt><dd>{{ date(ticket.updatedAt) }}</dd></div>
+        </dl>
+        @if (ticket.details?.justification) {
+          <h3>Justification</h3>
+          <p class="detail-paragraph preserve-lines">{{ ticket.details?.justification }}</p>
+        }
+        @if (ticket.details?.rollbackPlan) {
+          <h3>Rollback plan</h3>
+          <p class="detail-paragraph preserve-lines">{{ ticket.details?.rollbackPlan }}</p>
+        }
+        <h3>Tags</h3>
+        <div class="tags">
+          @for (tag of ticket.tags | keyvalue; track tag.key) {
+            <span>{{ tag.key }}: {{ tag.value }}</span>
+          } @empty {
+            <span class="muted-text">No tags</span>
+          }
+        </div>
+        @if (!isFinal()) {
+          <div class="drawer-actions">
+            <button class="button secondary" (click)="startEdit(ticket)">
+              <lucide-icon [img]="icons.Pencil" [size]="15" />Edit
+            </button>
+          </div>
+        }
+      }
+
+      @if (!isFinal()) {
+        <h3>Assignee</h3>
+        <form class="inline-form" (ngSubmit)="assign(ticket, assignee)">
+          <input
+            name="assignee"
+            aria-label="Assignee user ID"
+            placeholder="User ID, empty to unassign"
+            [(ngModel)]="assignee"
+          />
+          <button type="submit" class="button secondary" [disabled]="busy()">Assign</button>
+          <button
+            type="button"
+            class="button secondary"
+            [disabled]="busy() || !session.userId()"
+            (click)="assign(ticket, session.userId())"
+          >
+            Assign to me
+          </button>
+        </form>
+      }
+
+      @if (ticket.approvers?.length) {
+        <h3>Approvals</h3>
+        <ul class="approval-list">
+          @for (approver of ticket.approvers; track approver) {
+            <li>
+              <span class="id-cell">{{ session.who(approver) }}</span>
+              @if (decisionOf(ticket, approver); as approval) {
+                <span [class]="'status ' + (approval.decision === 'approve' ? 'approved' : 'rejected')">
+                  <i></i>{{ approval.decision === "approve" ? "Approved" : "Denied" }}
+                </span>
+                @if (approval.reason) {
+                  <small>{{ approval.reason }}</small>
+                }
+              } @else {
+                <span class="status pendingApproval"><i></i>Waiting</span>
+              }
+            </li>
+          }
+        </ul>
+        @if (canDecide()) {
+          <form class="network-form decision-form" (ngSubmit)="decide(ticket, 'approve')">
+            <label
+              >Reason (optional)<input name="reason" [(ngModel)]="reason" /></label
+            >
+            <div class="approval-actions">
+              <button type="button" class="button secondary" [disabled]="busy()" (click)="decide(ticket, 'deny')">
+                <lucide-icon [img]="icons.X" [size]="16" />Deny</button
+              ><button type="submit" class="button primary" [disabled]="busy()">
+                <lucide-icon [img]="icons.Check" [size]="16" />Approve
+              </button>
+            </div>
+          </form>
+        }
+      }
+
+      <h3>Comments</h3>
+      <ul class="comment-list">
+        @for (item of ticket.comments; track item.id) {
+          <li>
+            <strong>{{ session.who(item.author) }}</strong
+            ><time>{{ date(item.createdAt) }}</time>
+            <p class="preserve-lines">{{ item.body }}</p>
+          </li>
+        } @empty {
+          <li class="muted-text">No comments yet.</li>
+        }
+      </ul>
+      <form class="network-form" (ngSubmit)="addComment(ticket)">
+        <label
+          >Add a comment<textarea
+            name="comment"
+            rows="3"
+            maxlength="10000"
+            [(ngModel)]="comment"
+          ></textarea>
+        </label>
+        <div class="modal-actions">
+          <button type="submit" class="button primary" [disabled]="busy() || !comment.trim()">
+            <lucide-icon [img]="icons.MessageSquare" [size]="15" />Comment
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}

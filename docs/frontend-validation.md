@@ -25,7 +25,26 @@ Validated on 2026-11-26 using Node.js 22.23.5 on Windows.
 10. Zoom, fit the map, highlight relationships, verify popup viewport bounds, and isolate diagram objects when switching Fabrics.
 11. Verify that graph pixels are painted and clicking a rendered network node opens its own action popup and details.
 
-## Scope and Gaps
+## Production Mode
+
+Validated on 2026-12-17 with Node.js 26.15.0 on Windows.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Build | PASS | `npm run build` (production configuration, strict templates), no warnings |
+| Mock mode unchanged | PASS | The 26 mock specs (13 on desktop, 13 on mobile Chromium) pass without edits |
+| Stubbed workflows | PASS | 25 specs in `e2e/production/` against a stubbed identity provider and API |
+| Real stack | PASS | Browser run against quark-core, Postgres, and Keycloak from `dev/compose.yaml` |
+
+Stubbed specs cover: PKCE sign-in (challenge matches verifier, redirect URI, token in the `Authorization` header, no token on `/health`), token refresh, sign-in failure and retry, a rejected token triggering a new sign-in, sign-out with `id_token_hint`, overview counts, backend-unreachable status, list errors, account filter/register/edit/deregister with the backend's validation messages, write-only credentials (store, replace form without secrets, test success and failure, remove, blocked deregister), on-prem accounts, missing permissions, ticket filters sent as query parameters, create task and change request, comment, assign, status change, edit, approve and deny with pending approvers, requester rules, closed tickets, and conflict messages.
+
+The real-stack run used `admin` and the read-only `user`: sign-in through Keycloak, registering an account and storing credentials (the secret never appeared in the page), testing them against Azure, the blocked and then allowed deregistration, a two-user approval, and the permission message for the read-only user. It is a manual check and is not part of `npm test`.
+
+Gaps: refresh-token expiry and Keycloak session expiry are covered only by the stubs. Production mode is tested on desktop Chromium only. The UI trusts the backend for validation, so the fake backend mirrors the messages the real one returns rather than proving they stay in sync.
+
+## Scope and Gaps (Mock Mode)
+
+These gaps apply to mock mode; production mode's gaps are listed above.
 
 - This validates an in-memory frontend mock, not a migrated application or a live quark-core integration.
 - Authentication failures are not applicable: there is no authentication implementation or credential entry.
