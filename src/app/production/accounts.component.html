@@ -1,0 +1,270 @@
+<section class="resource-section">
+  <div class="table-toolbar">
+    <label class="search-field"
+      ><lucide-icon [img]="icons.Search" [size]="16" /><input
+        aria-label="Search accounts"
+        placeholder="Search accounts..."
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+    /></label>
+    <div class="flex gap-2 toolbar-actions">
+      <label class="filter-select"
+        ><span class="sr-only">Provider</span
+        ><select
+          [ngModel]="providerFilter()"
+          (ngModelChange)="setProviderFilter($event)"
+        >
+          <option value="all">All providers</option>
+          <option value="azure">Azure</option>
+          <option value="aws">AWS</option>
+          <option value="onprem">On-prem</option></select
+        ><lucide-icon [img]="icons.ChevronDown" [size]="13"
+      /></label>
+      <button class="button primary" (click)="openCreate()">
+        <lucide-icon [img]="icons.Plus" [size]="17" />Register account
+      </button>
+    </div>
+  </div>
+  @if (error()) {
+    <p class="form-error panel-error" role="alert">{{ error() }}</p>
+  }
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Provider</th>
+          <th>Identifier</th>
+          <th>Owner</th>
+          <th>Credentials</th>
+          <th>Status</th>
+          <th><span class="sr-only">Details</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (account of filtered(); track account.id) {
+          <tr>
+            <td>
+              <button class="resource-name" (click)="select(account)">
+                <span class="table-resource-icon"
+                  ><lucide-icon [img]="icons.Boxes" [size]="17" /></span
+                >{{ account.name }}
+              </button>
+            </td>
+            <td><span class="role-badge">{{ providerName(account.provider) }}</span></td>
+            <td class="mono">{{ account.externalId || "—" }}</td>
+            <td>{{ account.owner || "—" }}</td>
+            <td>
+              @if (account.provider === "onprem") {
+                <span class="muted-text">Not applicable</span>
+              } @else {
+                <span [class]="'status ' + (account.credentialRef ? 'active' : 'planned')"
+                  ><i></i>{{ account.credentialRef ? "Stored" : "None" }}</span
+                >
+              }
+            </td>
+            <td>
+              <span [class]="'status ' + account.status"
+                ><i></i>{{ label(account.status) }}</span
+              >
+            </td>
+            <td>
+              <button
+                class="icon-button"
+                [attr.aria-label]="'View ' + account.name"
+                (click)="select(account)"
+              >
+                <lucide-icon [img]="icons.ChevronRight" [size]="17" />
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7">
+              <div class="empty-state">
+                <lucide-icon [img]="icons.Boxes" [size]="25" /><strong>{{
+                  loading() ? "Loading accounts" : "No accounts found"
+                }}</strong
+                ><span>{{
+                  loading()
+                    ? ""
+                    : search() || providerFilter() !== "all"
+                      ? "Try another search or provider."
+                      : "Register an Azure subscription, AWS account, or on-prem site."
+                }}</span>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="table-footer">
+    <span>{{ filtered().length }} of {{ accounts().length }} accounts</span>
+  </div>
+</section>
+
+@if (createOpen()) {
+  <div class="modal-backdrop" (click)="createOpen.set(false)">
+    <section
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="account-create-title"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-heading">
+        <span class="dialog-icon"
+          ><lucide-icon [img]="icons.Boxes" [size]="23" /></span
+        ><button
+          class="icon-button"
+          aria-label="Close register account"
+          (click)="createOpen.set(false)"
+        >
+          <lucide-icon [img]="icons.X" [size]="20" />
+        </button>
+      </div>
+      <h2 id="account-create-title">Register account</h2>
+      <p class="dialog-subtitle">
+        Register an existing provider account. MeshQuark does not create
+        accounts. Credentials are added afterwards.
+      </p>
+      <form (ngSubmit)="create()" class="network-form">
+        <label
+          >Account name<input
+            name="name"
+            [(ngModel)]="draft.name"
+            placeholder="e.g. azure-production"
+            required
+            maxlength="128"
+        /></label>
+        <label
+          >Provider<select name="provider" [(ngModel)]="draft.provider">
+            <option value="azure">Azure</option>
+            <option value="aws">AWS</option>
+            <option value="onprem">On-prem</option>
+          </select></label
+        >
+        <label
+          >{{ externalIdLabel(draft.provider)
+          }}<input
+            name="externalId"
+            [(ngModel)]="draft.externalId"
+            [required]="draft.provider !== 'onprem'"
+          /><small>{{ externalIdHint(draft.provider) }}</small></label
+        >
+        <label>Owner<input name="owner" [(ngModel)]="draft.owner" placeholder="Team accountable for the account" /></label>
+        <label
+          >Tags<textarea
+            name="tags"
+            rows="3"
+            [(ngModel)]="draft.tags"
+            placeholder="environment=production"
+          ></textarea
+          ><small>One key=value per line.</small></label
+        >
+        @if (formError()) {
+          <p class="form-error" role="alert">{{ formError() }}</p>
+        }
+        <div class="modal-actions">
+          <button type="button" class="button secondary" (click)="createOpen.set(false)">
+            Cancel</button
+          ><button type="submit" class="button primary" [disabled]="busy()">
+            <lucide-icon [img]="icons.Plus" [size]="16" />Register
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+
+@if (selected(); as account) {
+  <div class="drawer-backdrop" (click)="closeDrawer()">
+    <section
+      class="detail-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="account-title"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="drawer-top">
+        <span class="eyebrow">ACCOUNT · {{ providerName(account.provider) }}</span
+        ><button class="icon-button" aria-label="Close account details" (click)="closeDrawer()">
+          <lucide-icon [img]="icons.X" [size]="20" />
+        </button>
+      </div>
+      <span class="detail-icon"><lucide-icon [img]="icons.Boxes" [size]="27" /></span>
+      <h2 id="account-title">{{ account.name }}</h2>
+      <span [class]="'status ' + account.status"><i></i>{{ label(account.status) }}</span>
+
+      @if (actionError()) {
+        <p class="form-error drawer-error" role="alert">{{ actionError() }}</p>
+      }
+
+      <h3>Details</h3>
+      @if (editing()) {
+        <form class="network-form" (ngSubmit)="saveEdit(account)">
+          <label>Account name<input name="editName" [(ngModel)]="edit.name" required maxlength="128" /></label>
+          <label>Owner<input name="editOwner" [(ngModel)]="edit.owner" /></label>
+          <label
+            >Tags<textarea name="editTags" rows="3" [(ngModel)]="edit.tags"></textarea
+            ><small>One key=value per line. Saving replaces all tags.</small></label
+          >
+          <div class="modal-actions">
+            <button type="button" class="button secondary" (click)="editing.set(false)">Cancel</button>
+            <button type="submit" class="button primary" [disabled]="busy()">Save changes</button>
+          </div>
+        </form>
+      } @else {
+        <dl class="detail-list">
+          <div><dt>ID</dt><dd class="mono">{{ account.id }}</dd></div>
+          <div><dt>Provider</dt><dd>{{ providerName(account.provider) }}</dd></div>
+          <div><dt>{{ externalIdLabel(account.provider) }}</dt><dd class="mono">{{ account.externalId || "—" }}</dd></div>
+          <div><dt>Owner</dt><dd>{{ account.owner || "—" }}</dd></div>
+          <div><dt>Registered</dt><dd>{{ date(account.createdAt) }}</dd></div>
+          <div><dt>Updated</dt><dd>{{ date(account.updatedAt) }}</dd></div>
+        </dl>
+        <h3>Tags</h3>
+        <div class="tags">
+          @for (tag of account.tags | keyvalue; track tag.key) {
+            <span>{{ tag.key }}: {{ tag.value }}</span>
+          } @empty {
+            <span class="muted-text">No tags</span>
+          }
+        </div>
+        <div class="drawer-actions">
+          <button class="button secondary" (click)="startEdit(account)">
+            <lucide-icon [img]="icons.Pencil" [size]="15" />Edit
+          </button>
+        </div>
+      }
+
+      <app-account-credentials [account]="account" (changed)="refresh(account)" />
+
+      <h3>Deregister</h3>
+      @if (confirmDelete()) {
+        <div class="confirm-row" role="alert">
+          <span>Deregister {{ account.name }}? This does not touch the cloud account.</span>
+          <button class="button secondary" (click)="confirmDelete.set(false)">Keep</button>
+          <button class="button danger" [disabled]="busy()" (click)="remove(account)">
+            Deregister account
+          </button>
+        </div>
+      } @else {
+        <div class="drawer-actions">
+          <button class="button danger" (click)="confirmDelete.set(true)">
+            <lucide-icon [img]="icons.Trash2" [size]="15" />Deregister account
+          </button>
+        </div>
+      }
+      <p class="drawer-note">
+        An account can be deregistered only when its credentials are removed and
+        nothing else uses it.
+      </p>
+    </section>
+  </div>
+}

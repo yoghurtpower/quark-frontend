@@ -14,7 +14,7 @@
             "browser": "src/main.ts",
             "index": "src/index.html",
             "tsConfig": "tsconfig.json",
-            "styles": ["src/styles.css"],
+            "styles": ["src/styles.css", "src/styles-production.css"],
             "assets": [
               { "glob": "meshquark*.png", "input": ".", "output": "assets" }
             ],
@@ -23,6 +23,12 @@
           "configurations": {
             "production": {
               "outputHashing": "all",
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.production.ts"
+                }
+              ],
               "budgets": [
                 {
                   "type": "initial",
@@ -37,7 +43,9 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": { "proxyConfig": "proxy.conf.js" },
           "configurations": {
+            "production": { "buildTarget": "meshquark:build:production" },
             "development": { "buildTarget": "meshquark:build:development" }
           },
           "defaultConfiguration": "development"
