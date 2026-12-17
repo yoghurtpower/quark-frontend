@@ -30,9 +30,7 @@ If Node.js was just installed on Windows, restart the terminal so `node` and `np
 npm run start:production
 ```
 
-Open http://127.0.0.1:4200. The app redirects to the identity provider, then calls the API with the access token.
-
-Start the quark-core dev stack first (`docker compose -f dev/compose.yaml up -d keycloak postgres seed`) and run the server as described in quark-core's `CLAUDE.md`. The `admin`/`admin` user can do everything; `user`/`user` can only read. The Keycloak realm must contain the `quark-frontend` client; a Keycloak volume created before that client existed needs `docker compose -f dev/compose.yaml down -v`.
+Open http://127.0.0.1:4200. The app redirects to the identity provider, then calls the API with the access token. The backend, Keycloak, and Postgres must be running first: see **[Run the frontend against the backend](docs/run-with-backend.md)** for the steps, the test users, and troubleshooting.
 
 How it connects:
 
